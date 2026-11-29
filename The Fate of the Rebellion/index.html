@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a22">
+  <title>叛旗の行方は</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="js/scenario.js"></script>
+  <script defer src="js/route-story.js"></script>
+  <script defer src="js/campaign-data.js"></script>
+  <script defer src="js/battle.js"></script>
+  <script defer src="js/save.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/game.js"></script>
+</head>
+<body>
+  <main id="game" aria-label="叛旗の行方は">
+    <div id="backdrop"></div>
+    <section id="screen"></section>
+    <section id="duel" class="duel" aria-label="戦闘演出" hidden></section>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <input type="file" id="load-file" accept=".json,application/json" hidden>
+  </main>
+</body>
+</html>
