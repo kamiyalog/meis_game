@@ -7,9 +7,14 @@ const fresh=()=>({v:2,ci:0,pi:0,si:0,mode:'title',updated:{},found:{},results:[]
 let state=fresh(),tab='profile',toastTimer,voiceToken=0;
 const loadJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 let volumes={master:1,voice:1,bgm:.45,characters:Array(D.stats.length).fill(1),...loadJSON('shinmon-options',{})};
-let door=new Audio('assets/se-014.mp3');let bgm=new Audio(),voice=new Audio();bgm.loop=true;let bgmName='',activeWho=0;
+let door=new Audio('assets/se-014.mp3');let bgm=new Audio(),voice=new Audio();bgm.loop=true;let bgmName='',activeWho=0,activeVoiceId;
 const saveOptions=()=>{try{localStorage.setItem('shinmon-options',JSON.stringify(volumes))}catch{toast('この環境では設定を保存できません。')}applyVolumes()};
-function applyVolumes(){door.volume=Math.max(0,Math.min(1,volumes.master));bgm.volume=Math.max(0,Math.min(1,volumes.master*volumes.bgm));voice.volume=Math.max(0,Math.min(1,volumes.master*volumes.voice*(volumes.characters[activeWho]??1)))}
+function applyVolumes(){
+ door.volume=Math.max(0,Math.min(1,volumes.master));
+ bgm.volume=Math.max(0,Math.min(1,volumes.master*volumes.bgm));
+ const playerVolume=volumes.master*volumes.voice*(volumes.characters[activeWho]??1);
+ window.setRecordedVoiceVolume(voice,activeVoiceId,playerVolume);
+}
 function music(n){if(n===bgmName)return;bgmName=n;bgm.pause();if(!n){bgm.removeAttribute('src');return}bgm.src=`assets/bgm-${n}.mp3`;applyVolumes();bgm.play().catch(()=>{});}
 function stopVoice(){voiceToken++;voice.pause();voice.removeAttribute('src')}
 function playVoice(id){
@@ -17,7 +22,7 @@ function playVoice(id){
  const line=D.lines[id];
  if(!line||line.silent)return;
  const token=voiceToken;
- activeWho=line.who;applyVolumes();
+ activeWho=line.who;activeVoiceId=id;applyVolumes();
  window.playRecordedVoice(voice,id,()=>token===voiceToken).catch(()=>{});
 }
 const character=()=>C[state.ci];const phase=()=>character().phases[state.pi];const statement=()=>phase().statements[state.si];
@@ -60,12 +65,25 @@ function phaseReadyCue(){
  state.cues[stamp]=true;stopVoice();autosave();
  StageCue.play(state.pi===0?'start':'phase',state.pi+1,()=>{playVoice(lineId());});
 }
-function advance(){if(transitioning||StageCue.active||$('modal').open)return;stopVoice();if(state.mode==='sequence'){if(++state.qi<state.queue.length){render();return}return dispatch(state.after)}if(state.mode==='initial'){if(++state.initialIndex<phase().statements.length){render();return}state.mode='review';state.si=0;render(false);phaseReadyCue();}}
+function advance(){
+ if(transitioning||StageCue.active||$('modal').open)return;
+ const continuingUpdatedTestimony=state.mode==='sequence'&&state.after==='detail'&&
+  state.qi===state.queue.length-1&&statement().updates&&lineId()===statement().detail;
+ if(!continuingUpdatedTestimony)stopVoice();
+ if(state.mode==='sequence'){
+  if(++state.qi<state.queue.length){render();return}
+  return dispatch(state.after);
+ }
+ if(state.mode==='initial'){
+  if(++state.initialIndex<phase().statements.length){render();return}
+  state.mode='review';state.si=0;render(false);phaseReadyCue();
+ }
+}
 function dispatch(action){switch(action){case'phase':beginPhase();break;case'review':state.mode='review';render();music(state.ci===6&&state.pi>=4?'007':'008');break;case'detail':{
  const current=statement();
  if(current.updates)state.updated[current.id]=true;
  state.mode='review';
- render(!!current.updates);
+ render(false);
  if(current.updates){
   $('dialogue').classList.add('testimony-pulse');
   toast('証言が更新されました');
@@ -80,7 +98,17 @@ function accuse(){if(StageCue.active)return;if(state.mode!=='review')return;cons
 function choose(i){if(StageCue.active)return;const s=statement();closeModal();music('007');if(correctChoice(s,i,!!state.updated[s.id])){state.found[key()]=true;toast('指摘成功');sequence(prefix(`${character().code}-P${state.pi+1}-S`),'nextPhase')}else sequence(prefix(`${character().code}-F-`),'review');}
 function finish(){if(StageCue.active)return;if(state.mode!=='review')return;showModal('<h2>会話を終了しますか？</h2><p>一度終了するとこの会話については言及できません。<br>本当によろしいですか？<br>嘘は、もうありませんか？</p><div class="confirmActions"><button id="cancelFinish">いいえ</button><button class="red" id="confirmFinish">はい</button></div>');$('cancelFinish').onclick=closeModal;$('confirmFinish').onclick=()=>{closeModal();stopVoice();nextPhase()}}
 function fileView(t='profile'){tab=t;$('newDocs').hidden=true;const c=character();const docs=c.phases.slice(0,state.pi+1).flatMap(p=>p.docs);const lies=c.phases.map((p,i)=>({p,i})).filter(x=>state.found[`${state.ci}:${x.i}`]);showModal(`<h2>審問資料 ／ ${esc(c.name)}</h2><div class="tabs"><button data-tab="profile" class="${t==='profile'?'selected':''}">人物情報</button><button data-tab="docs" class="${t==='docs'?'selected':''}">事件資料</button><button data-tab="lies" class="${t==='lies'?'selected':''}">暴いた嘘</button></div>${t==='profile'?`<div class="doc"><h3>プロフィール</h3><p>${esc(c.profile)}</p></div><div class="doc"><h3>容疑</h3><p>${esc(c.charge)}</p></div>`:t==='docs'?docs.map(d=>`<article class="doc"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join('')||'<p>資料はまだありません。</p>':lies.map(x=>`<article class="doc"><h3>記録 ${x.i+1}</h3><p>${esc(x.p.fact)}</p></article>`).join('')||'<p>暴いた嘘はまだありません。</p>'}`);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>fileView(b.dataset.tab));}
-function menu(){showModal(`<h2>メニュー</h2><div class="menuGrid"><button id="saveMenu" ${state.mode==='title'?'disabled':''}>セーブ</button><button id="loadMenu">ロード</button><button id="optionsMenu">オプション</button><button id="replay" ${lineId()?'':'disabled'}>ボイス再生</button><button id="backTitle">タイトルへ</button></div>`);$('saveMenu').onclick=()=>saveMenu();$('loadMenu').onclick=()=>saveMenu(true);$('optionsMenu').onclick=options;$('replay').onclick=()=>{const id=lineId();closeModal();if(id)playVoice(id)};$('backTitle').onclick=()=>{showModal('<h2>タイトルへ戻りますか？</h2><p>現在の進行はオートセーブされています。</p><div class="confirmActions"><button id="stay">戻らない</button><button id="goTitle">タイトルへ</button></div>');$('stay').onclick=menu;$('goTitle').onclick=()=>{closeModal();cancelTransition();stopVoice();state=fresh();render()}};}
+function menu(){
+ const line=D.lines[lineId()];
+ showModal(`<h2>メニュー</h2><div class="menuGrid"><button id="saveMenu" ${state.mode==='title'?'disabled':''}>セーブ</button><button id="loadMenu">ロード</button><button id="optionsMenu">オプション</button><button id="replay" ${line&&!line.silent?'':'disabled'}>ボイス再生</button><button id="backTitle">タイトルへ</button></div>`);
+ $('saveMenu').onclick=()=>saveMenu();$('loadMenu').onclick=()=>saveMenu(true);$('optionsMenu').onclick=options;
+ $('replay').onclick=()=>{
+  const currentLine=D.lines[lineId()];
+  if(!currentLine||currentLine.silent)return;
+  closeModal();playVoice(currentLine.id);
+ };
+ $('backTitle').onclick=()=>{showModal('<h2>タイトルへ戻りますか？</h2><p>現在の進行はオートセーブされています。</p><div class="confirmActions"><button id="stay">戻らない</button><button id="goTitle">タイトルへ</button></div>');$('stay').onclick=menu;$('goTitle').onclick=()=>{closeModal();cancelTransition();stopVoice();state=fresh();render()}};
+}
 function saveMenu(loading=false){const slots=[1,2,3];showModal(`<h2>${loading?'ロード':'セーブ'}</h2><div class="choices">${loading?'<button data-slot="auto">オートセーブ</button>':''}${slots.map(n=>{const v=loadJSON('shinmon-slot-'+n,null);return`<button data-slot="${n}">スロット ${n}　${v?esc(v.label)+' ／ '+esc(v.time):'データなし'}</button>`}).join('')}</div><p class="quiet">保存先は、このブラウザーです。</p>`);document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const n=b.dataset.slot;if(loading){const saved=loadJSON(n==='auto'?'shinmon-auto':'shinmon-slot-'+n,null);if(!saved){toast('保存データがありません');return}restore(saved.state??saved)}else{const old=loadJSON('shinmon-slot-'+n,null);const doSave=()=>{try{localStorage.setItem('shinmon-slot-'+n,JSON.stringify({state:clone(state),time:new Date().toLocaleString('ja-JP'),label:`${character().name} ／ 供述 ${state.pi+1}`}));closeModal();toast('セーブしました')}catch{toast('セーブできません。保存容量を確認してください。')}};if(old){showModal('<h2>上書きしますか？</h2><p>このスロットの保存データを上書きします。</p><div class="confirmActions"><button id="noOverwrite">いいえ</button><button id="yesOverwrite">はい</button></div>');$('noOverwrite').onclick=()=>saveMenu();$('yesOverwrite').onclick=doSave}else doSave()}});}
 function validState(s){return s&&(s.v===1||s.v===2)&&Number.isInteger(s.ci)&&s.ci>=0&&!!C[s.ci]&&Number.isInteger(s.pi)&&s.pi>=0&&s.pi<C[s.ci].phases.length&&['sequence','initial','review','ending'].includes(s.mode)&&Array.isArray(s.queue)&&s.queue.every(id=>D.lines[id])&&s.updated&&s.found&&Array.isArray(s.results)&&Number.isInteger(s.si)&&s.si>=0&&s.si<C[s.ci].phases[s.pi].statements.length&&(s.mode!=='sequence'||(s.qi>=0&&s.qi<s.queue.length))&&(s.mode!=='initial'||(s.initialIndex>=0&&s.initialIndex<C[s.ci].phases[s.pi].statements.length))&&(s.mode!=='ending'||Number.isInteger(s.end)&&s.end>=1&&s.end<=6)}
 function migrateStatementOrder(){

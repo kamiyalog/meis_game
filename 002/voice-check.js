@@ -28,6 +28,7 @@ function renderRole() {
   play.onclick = async () => {
    const token = ++playbackToken;
    player.hidden = false;
+   window.setRecordedVoiceVolume(player,id);
    status.textContent = id + ' を読み込み中…';
    const isCurrent = () => token === playbackToken;
    try {
