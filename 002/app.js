@@ -15,7 +15,7 @@ function stopVoice(){voiceToken++;voice.pause();voice.removeAttribute('src')}
 function playVoice(id){
  stopVoice();
  const line=D.lines[id];
- if(!line)return;
+ if(!line||line.silent)return;
  const token=voiceToken;
  activeWho=line.who;applyVolumes();
  window.playRecordedVoice(voice,id,()=>token===voiceToken).catch(()=>{});
@@ -40,7 +40,7 @@ function renderNow(speak=true){
  $('continue').disabled=!loadJSON('shinmon-auto',null)&&!loadJSON('shinmon-slot-1',null);
  if(title){$('file').hidden=true;music('');return}if(end){renderEnding();return}
  const id=lineId(),line=D.lines[id];if(!line)throw Error('台詞が見つかりません: '+id);
- $('portrait').classList.toggle('senior',line.who===7);portrait(line.who,line.expression,line.portrait);$('speaker').textContent=line.who===7?'蛇島大悟':C[line.who].name;$('text').textContent=line.text;$('text').scrollTop=0;
+ $('portrait').classList.toggle('senior',line.who===7);portrait(line.who,line.expression,line.portrait);$('speaker').textContent=line.narration?'':line.who===7?'蛇島大悟':C[line.who].name;$('text').textContent=line.text;$('text').scrollTop=0;
  const review=state.mode==='review',initial=state.mode==='initial';
  const updated=review&&!!state.updated[statement().id];
  $('dialogue').classList.toggle('testimony-updated',updated);
@@ -77,7 +77,7 @@ function afterSuspect(){if(state.ci===SHIDO){showEnding(6);return}const code=cha
 function detailed(){if(StageCue.active)return;if(state.mode!=='review'||state.updated[statement().id])return;sequence([statement().detail],'detail')}
 function correctChoice(s,choice,updated){return s.correct===choice&&s.correct>=0&&(!s.requiresDetail||updated)}
 function accuse(){if(StageCue.active)return;if(state.mode!=='review')return;const s=statement(),l=D.lines[state.updated[s.id]?s.detail:s.id];showModal(`<h2>嘘を指摘する</h2><p class="quote">${esc(l.text)}</p><p class="quiet">食い違っている点を選んでください。</p><div class="choices">${s.choices.map((c,i)=>`<button data-choice="${i}">${esc(c)}</button>`).join('')}</div><p class="quiet">「閉じる」で供述に戻ります。</p>`);document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>choose(+b.dataset.choice));}
-function choose(i){if(StageCue.active)return;const s=statement();closeModal();music('007');if(correctChoice(s,i,!!state.updated[s.id])){state.found[key()]=true;toast('指摘成功');sequence(prefix(`${character().code}-P${state.pi+1}-S`),'nextPhase')}else if(state.ci===SHIDO){music('008');toast('その指摘では嘘を暴けませんでした');}else sequence(prefix(`${character().code}-F-`),'review');}
+function choose(i){if(StageCue.active)return;const s=statement();closeModal();music('007');if(correctChoice(s,i,!!state.updated[s.id])){state.found[key()]=true;toast('指摘成功');sequence(prefix(`${character().code}-P${state.pi+1}-S`),'nextPhase')}else sequence(prefix(`${character().code}-F-`),'review');}
 function finish(){if(StageCue.active)return;if(state.mode!=='review')return;showModal('<h2>会話を終了しますか？</h2><p>一度終了するとこの会話については言及できません。<br>本当によろしいですか？<br>嘘は、もうありませんか？</p><div class="confirmActions"><button id="cancelFinish">いいえ</button><button class="red" id="confirmFinish">はい</button></div>');$('cancelFinish').onclick=closeModal;$('confirmFinish').onclick=()=>{closeModal();stopVoice();nextPhase()}}
 function fileView(t='profile'){tab=t;$('newDocs').hidden=true;const c=character();const docs=c.phases.slice(0,state.pi+1).flatMap(p=>p.docs);const lies=c.phases.map((p,i)=>({p,i})).filter(x=>state.found[`${state.ci}:${x.i}`]);showModal(`<h2>審問資料 ／ ${esc(c.name)}</h2><div class="tabs"><button data-tab="profile" class="${t==='profile'?'selected':''}">人物情報</button><button data-tab="docs" class="${t==='docs'?'selected':''}">事件資料</button><button data-tab="lies" class="${t==='lies'?'selected':''}">暴いた嘘</button></div>${t==='profile'?`<div class="doc"><h3>プロフィール</h3><p>${esc(c.profile)}</p></div><div class="doc"><h3>容疑</h3><p>${esc(c.charge)}</p></div>`:t==='docs'?docs.map(d=>`<article class="doc"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join('')||'<p>資料はまだありません。</p>':lies.map(x=>`<article class="doc"><h3>記録 ${x.i+1}</h3><p>${esc(x.p.fact)}</p></article>`).join('')||'<p>暴いた嘘はまだありません。</p>'}`);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>fileView(b.dataset.tab));}
 function menu(){showModal(`<h2>メニュー</h2><div class="menuGrid"><button id="saveMenu" ${state.mode==='title'?'disabled':''}>セーブ</button><button id="loadMenu">ロード</button><button id="optionsMenu">オプション</button><button id="replay" ${lineId()?'':'disabled'}>ボイス再生</button><button id="backTitle">タイトルへ</button></div>`);$('saveMenu').onclick=()=>saveMenu();$('loadMenu').onclick=()=>saveMenu(true);$('optionsMenu').onclick=options;$('replay').onclick=()=>{const id=lineId();closeModal();if(id)playVoice(id)};$('backTitle').onclick=()=>{showModal('<h2>タイトルへ戻りますか？</h2><p>現在の進行はオートセーブされています。</p><div class="confirmActions"><button id="stay">戻らない</button><button id="goTitle">タイトルへ</button></div>');$('stay').onclick=menu;$('goTitle').onclick=()=>{closeModal();cancelTransition();stopVoice();state=fresh();render()}};}

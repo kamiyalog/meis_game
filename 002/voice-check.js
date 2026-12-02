@@ -14,7 +14,7 @@ function renderRole() {
  player.load();
  player.hidden = true;
  status.textContent = '';
- const entries = Object.values(lines).filter(line => line.who === Number(role.value));
+ const entries = Object.values(lines).filter(line => line.who === Number(role.value) && !line.silent);
  const list = byId('voice-lines');
  list.replaceChildren();
  for (const {id, text} of entries) {

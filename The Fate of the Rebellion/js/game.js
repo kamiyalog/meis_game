@@ -741,7 +741,10 @@
       [resultHold,close]
     ];
     const token=transition;
+    let closed=false;
     function close(){
+      if(closed)return;
+      closed=true;
       duel.hidden=true;
       duel.innerHTML="";
       animating=false;
@@ -754,7 +757,7 @@
       setTimeout(()=>{
         if(transition!==token||page!=="combat")return;
         step();
-        if(animating)next(index+1);
+        if(!closed)next(index+1);
       },delay===resultHold?delay:delay*motionScale);
     }
     animating=true;

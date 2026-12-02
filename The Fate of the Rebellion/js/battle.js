@@ -109,7 +109,7 @@
       const level=emperor?30:slug||royal?(map.bossLevel??map.level):map.level;
       const [baseHP,baseAtk,baseDef]={R:[11,5,3],P:[10,6,2],N:[9,6,1],B:[8,5,1],K:[12,7,2]}[job];
       const [hpBonus,atkBonus,defBonus]=bossBonus[slug]??(royal?[6,1,1]:[commander?2:0,0,0]);
-      const forged=map.route===2&&map.stage>=5;
+      const forged=map.route===2&&map.stage>=6;
       const steel=!forged&&(map.route===2||map.stage>=6);
       const armorHP=map.route===2&&map.stage===10?5:(map.route===2||map.stage===10)?3:0;
       const maxHP=emperor?48:baseHP+level-1+hpBonus+armorHP;
