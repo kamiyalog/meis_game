@@ -1,12 +1,14 @@
 'use strict';
 
-// Provisional role corrections measured on the 2026-12-02 and 12-03 web builds.
+// Provisional role corrections measured on the 2026-12-02, 12-03, and 12-06 web builds.
 const VOICE_GAIN_DB = Object.freeze({
  KAYO: -2.9,
  YUTO: 0.5,
  SHUJI: -10.1,
  RIKO: -4.1,
  KEISUKE: 0,
+ CHIHIRO: 0,
+ DAIGO: -4.6,
  SHIDO: 5.2,
 });
 const NATIVE_HEADROOM_DB = Math.max(0, ...Object.values(VOICE_GAIN_DB));
