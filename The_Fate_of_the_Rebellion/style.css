@@ -253,6 +253,10 @@ dialog a {color:var(--gold)}
   position:absolute;bottom:0;left:50%;width:auto;height:89%;max-width:none;
   transform:translateX(-47%);
 }
+.duel-model.veronica-attack img {
+  position:absolute;bottom:0;left:50%;width:auto;height:66.6667%;max-width:none;
+  transform:translateX(-53%);
+}
 .duel-model.windup {animation:duel-windup 145ms ease-out both}
 .duel-model.lunge {animation:duel-step 220ms ease-out both}
 .duel-model.followthrough {transform:translateX(calc(var(--advance) * 19%))}

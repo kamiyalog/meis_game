@@ -72,7 +72,7 @@
   const bossBonus={
     "balk-rain":[3,1,0],"dag-berg":[4,0,1],"diet-rauzen":[4,1,0],
     "milena-dolk":[4,0,1],"elsa-norn":[5,1,0],"sain-org":[5,2,0],
-    "zed-alva":[5,2,0],"gilbert-eisen":[7,0,1],"roden-weiss":[6,1,1],"gran-dirk":[7,1,1]
+    "zed-alva":[5,2,0],"gilbert-eisen":[7,0,1],"roden-weiss":[6,1,1],"veronica-blueciel":[7,1,1]
   };
 
   function campaignMap(route,stage,difficulty){
@@ -186,7 +186,7 @@
       skill("薙ぎ払い","縦横に隣接する敵","他の隣接敵にも3ダメージ。","foe","cross",{attack:true,splash:3})],
     "roden-weiss":[skill("守りの槍","縦横に隣接する敵","攻撃前にDEF＋3。","foe","cross",{attack:true,beforeDef:3}),
       skill("門前の突き","縦横2マス先","相性補正後ATK＋4。","foe","crossExact2",{attack:true,bonus:4})],
-    "gran-dirk":[skill("拘束命令","縦横に隣接する敵","攻撃後、ATK−4。","foe","cross",{attack:true,stat:"atk",amount:-4,duration:"recipientTurn"}),
+    "veronica-blueciel":[skill("拘束命令","縦横に隣接する敵","攻撃後、ATK−4。","foe","cross",{attack:true,stat:"atk",amount:-4,duration:"recipientTurn"}),
       skill("衛兵の号令","剣装備の味方","ATK＋3。","self","self",{stat:"atk",amount:3,group:"swords",duration:"turn",order:true})],
     "albert-clytis":[skill("皇帝の一太刀","周囲8マスの敵","相性補正後ATK＋6。","foe","adj",{attack:true,bonus:6,uses:3}),
       skill("総攻撃の勅令","味方全員","HP半分以下で味方全員のATK＋4。","self","self",{stat:"atk",amount:4,group:"army",duration:"turn",order:true,imperial:true,uses:3})]

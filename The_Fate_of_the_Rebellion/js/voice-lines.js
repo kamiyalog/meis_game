@@ -608,21 +608,21 @@ window.STORY_VOICES = {
   "1256": "lycoris/LYC-S158.wav",
   "1258": "livia/LIV-S053.wav",
   "1263": "livia/LIV-S054.wav",
-  "1265": "gran-dirk/GRA-S001.wav",
+  "1265": "veronica-blueciel/GRA-S001.wav",
   "1266": "livia/LIV-S055.wav",
-  "1267": "gran-dirk/GRA-S002.wav",
+  "1267": "veronica-blueciel/GRA-S002.wav",
   "1268": "livia/LIV-S056.wav",
-  "1269": "gran-dirk/GRA-S003.wav",
+  "1269": "veronica-blueciel/GRA-S003.wav",
   "1272": "lycoris/LYC-S159.wav",
-  "1273": "gran-dirk/GRA-S004.wav",
+  "1273": "veronica-blueciel/GRA-S004.wav",
   "1274": "lycoris/LYC-S160.wav",
-  "1275": "gran-dirk/GRA-S005.wav",
+  "1275": "veronica-blueciel/GRA-S005.wav",
   "1278": "kai/KAI-S029.wav",
-  "1279": "gran-dirk/GRA-S006.wav",
+  "1279": "veronica-blueciel/GRA-S006.wav",
   "1282": "iris/IRS-S067.wav",
   "1283": "toma/TOM-S009.wav",
   "1286": "livia/LIV-S057.wav",
-  "1289": "gran-dirk/GRA-S007.wav",
+  "1289": "veronica-blueciel/GRA-S007.wav",
   "1292": "lycoris/LYC-S161.wav",
   "1297": "livia/LIV-S058.wav",
   "1300": "livia/LIV-S059.wav",
@@ -1321,7 +1321,7 @@ window.BATTLE_VOICES = {
     ],
     "skill": "CLR-B009.wav"
   },
-  "gran-dirk": {
+  "veronica-blueciel": {
     "attack": [
       "GRA-B001.wav",
       "GRA-B002.wav"
@@ -1539,17 +1539,6 @@ window.BATTLE_VOICES = {
       "VIO-B008.wav"
     ],
     "skill": "VIO-B009.wav"
-  },
-  "soldiers": {
-    "attack": [
-      "SOL-B001.wav",
-      "SOL-B002.wav"
-    ],
-    "hit": "SOL-B003.wav",
-    "heavyHit": "SOL-B004.wav",
-    "retreat": "SOL-B005.wav",
-    "defeat": "SOL-B006.wav",
-    "skill": "SOL-B007.wav"
   },
   "bandits": {
     "attack": [

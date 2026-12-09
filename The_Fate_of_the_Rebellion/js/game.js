@@ -54,7 +54,7 @@
     "deliver-the-letter":"戦いは終わった。彼らを乗せた馬車は、帰るべき場所へ向かう。"
   };
   // Offsets preserve the portrait scale and align the tops of the heads.
-  const malePortraits={garen:.15,"vald-greave":.11,toma:.045,"imperial-superior":.055,"lux-hald":.1,"balk-rain":.12,"dag-berg":.1,"diet-rauzen":.1,"sain-org":.1,"zed-alva":.1,"gilbert-eisen":.1,"roden-weiss":.1,"gran-dirk":.1,"albert-clytis":.12,kai:.1,"rem-vane":.1,"wagon-driver":.1,"traveling-merchant":.1,"elderly-farmer":.08};
+  const malePortraits={garen:.15,"vald-greave":.11,toma:.045,"imperial-superior":.055,"lux-hald":.1,"balk-rain":.12,"dag-berg":.1,"diet-rauzen":.1,"sain-org":.1,"zed-alva":.1,"gilbert-eisen":.1,"roden-weiss":.1,"albert-clytis":.12,kai:.1,"rem-vane":.1,"wagon-driver":.1,"traveling-merchant":.1,"elderly-farmer":.08};
   const portraitMap=campaign.portraits;
   // Slots are left, center and right. A new shot can drop characters who exit the conversation.
   const shots=[
@@ -234,24 +234,25 @@
   }
 
   function storyPortraits(row){
+    const portraitSpeaker=line=>line.portraitWho??line.who;
     let [first,cast]=shots.findLast(([id])=>id<=row.id);
     if((row.id>=160&&row.id<621)||(row.id>=691&&row.id<1354)||row.id>=1432){
       first=row.id;
       const seen=story.sequence.slice(0,story.index+1).reverse().map(id=>scenario[id])
-        .filter(line=>line.scene===row.scene&&portraitMap[line.who]).map(line=>line.who);
+        .filter(line=>line.scene===row.scene&&portraitMap[portraitSpeaker(line)]).map(portraitSpeaker);
       const shown=[...new Set(seen)].slice(0,3).reverse();
       const others=shown.filter(name=>name!=="リコリス");
       cast=shown.includes("リコリス")?[others[0], "リコリス", others[1]]:shown;
     }
     const heard=new Set(story.sequence.slice(0,story.index+1)
       .filter(id=>id>=first||scenario[id].bg===row.bg)
-      .map(id=>scenario[id].who));
+      .map(id=>portraitSpeaker(scenario[id])));
     return cast.map((name,slot)=>{
       if(!name||!heard.has(name))return "";
       const portrait=portraitMap[name];
       const lift=Math.min(.16,malePortraits[portrait.slug]??0);
       return `<div class="actor-slot slot-${slot}" data-portrait="${portrait.slug}"${lift?` style="--portrait-lift:${lift}"`:""}>
-        ${image(asset("standing",portrait),`actor${row.who===name?" active":""}`,name)}</div>`;
+        ${image(asset("standing",portrait),`actor${portraitSpeaker(row)===name?" active":""}`,name)}</div>`;
     }).join("");
   }
 
@@ -697,9 +698,9 @@
 
   function duelFighter(unit,state){
     const {pose="idle", hp=unit.hp, motion="", damage=null}=state??{};
-    const wideAttack=unit.id==="iris"&&pose==="attack"?" iris-attack":"";
+    const widePose=pose==="attack"?{iris:" iris-attack","veronica-blueciel":" veronica-attack"}[unit.slug]??"":"";
     return `<div class="duel-fighter ${unit.side}">
-      <div class="duel-model ${motion}${wideAttack}">${image(asset("sprites",unit,pose))}</div>
+      <div class="duel-model ${motion}${widePose}">${image(asset("sprites",unit,pose))}</div>
       ${damage===null?"":`<span class="duel-damage" aria-hidden="true">−${damage}</span>`}
       <div class="duel-status"><strong>${esc(unit.name)}</strong>
         <div class="duel-hp"><span>HP ${hp} / ${unit.maxHP}</span><progress max="${unit.maxHP}" value="${hp}" aria-label="HP"></progress></div>
@@ -709,8 +710,8 @@
   const voiceVariants={};
   function battleVoiceFolder(unit){
     if(unit.slug)return unit.slug;
-    if(unit.group==="mobs"&&board){
-      return /宿場の賞金稼ぎ|ヴィオラの帳面/.test(board.map.title)?"bandits":"soldiers";
+    if(unit.group==="mobs"&&board&&/宿場の賞金稼ぎ|ヴィオラの帳面/.test(board.map.title)){
+      return "bandits";
     }
   }
 
