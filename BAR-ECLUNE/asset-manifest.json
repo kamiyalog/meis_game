@@ -199,5 +199,5 @@
     "audio/se/se-014.mp3",
     "audio/se/se-015.mp3"
   ],
-  "voice": "voice-manifest.js is empty; add supplied CV later"
+  "voice": "台詞ID別の再生先と音量補正は voice-manifest.js を参照"
 }
