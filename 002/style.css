@@ -5,12 +5,12 @@
 @media(max-height:550px) and (orientation:landscape){#portrait{height:67%;bottom:33%}}
 
 /* Senior guidance takes place outside the interrogation rooms. */
-#portrait.senior{height:91%;bottom:-3%;left:43%}
+#portrait.senior{height:98%;bottom:-5%;left:43%}
 #roomTransition{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20;transition:opacity .4s ease}
 #roomTransition.active{pointer-events:auto}
 #roomTransition.black{opacity:1}
 #game:has(#dialogue:not([hidden])){cursor:default}
-@media(max-width:760px){#portrait.senior{height:80%;bottom:12%;left:45%}}
+@media(max-width:760px){#portrait.senior{height:87%;bottom:9%;left:45%}}
 
 /* Notices stay below the character eye line, directly above dialogue. */
 #toast{top:auto;bottom:calc(40.5% + 14px);left:3%;transform:none;max-width:min(520px,85vw);font-size:14px}
@@ -105,13 +105,6 @@
   color: var(--muted);
   font: 11px/1.55 system-ui, sans-serif;
   text-align: center;
-}
-
-/* Blend the outer edges of the final-reveal artwork into the room. */
-#portrait[src$="-reveal.webp"] {
-  mask-image: linear-gradient(to right, transparent, black 16%, black 84%, transparent),
-              linear-gradient(to bottom, transparent, black 2%);
-  mask-composite: intersect;
 }
 
 .cast-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.75rem}

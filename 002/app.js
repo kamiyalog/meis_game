@@ -1,6 +1,7 @@
 'use strict';
 const D=window.GAME_DATA,$=id=>document.getElementById(id),C=D.characters;
 const SHIDO=8;
+const MANUAL_SAVE_SLOTS=[1,2,3];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const prefix=p=>Object.values(D.lines).filter(l=>l.id.startsWith(p)).map(l=>l.id);
 const fresh=()=>({v:2,ci:0,pi:0,si:0,mode:'title',updated:{},found:{},results:[],queue:[],qi:0,after:'',end:0,initialIndex:0,cues:{}});
@@ -42,7 +43,13 @@ function portrait(who,expression,override){const idx=who===7?0:({'普通':0,'通
 function renderNow(speak=true){
  $('dialogue').classList.remove('testimony-pulse','testimony-updated');
  const title=state.mode==='title',end=state.mode==='ending';$('titleScreen').hidden=!title;$('ending').hidden=!end;$('dialogue').hidden=title||end;$('portrait').hidden=title||end;$('file').hidden=title||end||D.lines[lineId()]?.who===7;$('finish').hidden=state.mode!=='review';$('heading').textContent=title||end?'':D.lines[lineId()]?.who===7?'廊下 ／ 蛇島大悟':`審問 ／ ${character().name}`;$('scene').style.backgroundImage=`url('assets/${end?'end'+state.end:D.lines[lineId()]?.who===7?'corridor':'room'}.webp')`;
- $('continue').disabled=!loadJSON('shinmon-auto',null)&&!loadJSON('shinmon-slot-1',null);
+ if(title){
+  const saveKeys=['shinmon-auto',...MANUAL_SAVE_SLOTS.map(slot=>'shinmon-slot-'+slot)];
+  $('continue').disabled=!saveKeys.some(key=>{
+   const saved=loadJSON(key,null);
+   return validState(saved?.state??saved);
+  });
+ }
  if(title){$('file').hidden=true;music('');return}if(end){renderEnding();return}
  const id=lineId(),line=D.lines[id];if(!line)throw Error('台詞が見つかりません: '+id);
  $('portrait').classList.toggle('senior',line.who===7);portrait(line.who,line.expression,line.portrait);$('speaker').textContent=line.narration?'':line.who===7?'蛇島大悟':C[line.who].name;$('text').textContent=line.text;$('text').scrollTop=0;
@@ -109,7 +116,7 @@ function menu(){
  };
  $('backTitle').onclick=()=>{showModal('<h2>タイトルへ戻りますか？</h2><p>現在の進行はオートセーブされています。</p><div class="confirmActions"><button id="stay">戻らない</button><button id="goTitle">タイトルへ</button></div>');$('stay').onclick=menu;$('goTitle').onclick=()=>{closeModal();cancelTransition();stopVoice();state=fresh();render()}};
 }
-function saveMenu(loading=false){const slots=[1,2,3];showModal(`<h2>${loading?'ロード':'セーブ'}</h2><div class="choices">${loading?'<button data-slot="auto">オートセーブ</button>':''}${slots.map(n=>{const v=loadJSON('shinmon-slot-'+n,null);return`<button data-slot="${n}">スロット ${n}　${v?esc(v.label)+' ／ '+esc(v.time):'データなし'}</button>`}).join('')}</div><p class="quiet">保存先は、このブラウザーです。</p>`);document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const n=b.dataset.slot;if(loading){const saved=loadJSON(n==='auto'?'shinmon-auto':'shinmon-slot-'+n,null);if(!saved){toast('保存データがありません');return}restore(saved.state??saved)}else{const old=loadJSON('shinmon-slot-'+n,null);const doSave=()=>{try{localStorage.setItem('shinmon-slot-'+n,JSON.stringify({state:clone(state),time:new Date().toLocaleString('ja-JP'),label:`${character().name} ／ 供述 ${state.pi+1}`}));closeModal();toast('セーブしました')}catch{toast('セーブできません。保存容量を確認してください。')}};if(old){showModal('<h2>上書きしますか？</h2><p>このスロットの保存データを上書きします。</p><div class="confirmActions"><button id="noOverwrite">いいえ</button><button id="yesOverwrite">はい</button></div>');$('noOverwrite').onclick=()=>saveMenu();$('yesOverwrite').onclick=doSave}else doSave()}});}
+function saveMenu(loading=false){const slots=MANUAL_SAVE_SLOTS;showModal(`<h2>${loading?'ロード':'セーブ'}</h2><div class="choices">${loading?'<button data-slot="auto">オートセーブ</button>':''}${slots.map(n=>{const v=loadJSON('shinmon-slot-'+n,null);return`<button data-slot="${n}">スロット ${n}　${v?esc(v.label)+' ／ '+esc(v.time):'データなし'}</button>`}).join('')}</div><p class="quiet">保存先は、このブラウザーです。</p>`);document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const n=b.dataset.slot;if(loading){const saved=loadJSON(n==='auto'?'shinmon-auto':'shinmon-slot-'+n,null);if(!saved){toast('保存データがありません');return}restore(saved.state??saved)}else{const old=loadJSON('shinmon-slot-'+n,null);const doSave=()=>{try{localStorage.setItem('shinmon-slot-'+n,JSON.stringify({state:clone(state),time:new Date().toLocaleString('ja-JP'),label:`${character().name} ／ 供述 ${state.pi+1}`}));closeModal();toast('セーブしました')}catch{toast('セーブできません。保存容量を確認してください。')}};if(old){showModal('<h2>上書きしますか？</h2><p>このスロットの保存データを上書きします。</p><div class="confirmActions"><button id="noOverwrite">いいえ</button><button id="yesOverwrite">はい</button></div>');$('noOverwrite').onclick=()=>saveMenu();$('yesOverwrite').onclick=doSave}else doSave()}});}
 function validState(s){return s&&(s.v===1||s.v===2)&&Number.isInteger(s.ci)&&s.ci>=0&&!!C[s.ci]&&Number.isInteger(s.pi)&&s.pi>=0&&s.pi<C[s.ci].phases.length&&['sequence','initial','review','ending'].includes(s.mode)&&Array.isArray(s.queue)&&s.queue.every(id=>D.lines[id])&&s.updated&&s.found&&Array.isArray(s.results)&&Number.isInteger(s.si)&&s.si>=0&&s.si<C[s.ci].phases[s.pi].statements.length&&(s.mode!=='sequence'||(s.qi>=0&&s.qi<s.queue.length))&&(s.mode!=='initial'||(s.initialIndex>=0&&s.initialIndex<C[s.ci].phases[s.pi].statements.length))&&(s.mode!=='ending'||Number.isInteger(s.end)&&s.end>=1&&s.end<=6)}
 function migrateStatementOrder(){
  // In version 1, statements appeared in ascending ID order.
@@ -139,7 +146,7 @@ function meetLast(){
 function renderEnding(){const e=D.ends[state.end-1];$('ending').innerHTML=`<div class="endNo">END ${String(state.end).padStart(2,'0')}</div><h2>${esc(e.share)}</h2><p>${e.text.map(esc).join('<br>')}</p><div class="endButtons">${[4,5].includes(state.end)?'<button class="red" id="meetLast">最後の一人</button>':''}<button id="share">Xでシェア</button><button id="clearCredits">クレジット</button><button id="endTitle">タイトルへ</button></div>`;if($('meetLast'))$('meetLast').onclick=meetLast;$('share').onclick=()=>{const text=e.share+'\nhttps://note.com/mei_takanashi/n/n5bf6e0814003\n#ホラー　#審問の時間です。';window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')};$('clearCredits').onclick=credits;$('endTitle').onclick=()=>{state=fresh();render()};}
 function start(){closeModal();cancelTransition();stopVoice();visualPlace='corridor';state=fresh();intro(true);music('008')}
 $('start').onclick=()=>{if(loadJSON('shinmon-auto',null)){showModal('<h2>はじめから開始しますか？</h2><p>オートセーブは新しい進行に置き換わります。手動セーブは残ります。</p><div class="confirmActions"><button id="cancelStart">いいえ</button><button id="confirmStart">はい</button></div>');$('cancelStart').onclick=closeModal;$('confirmStart').onclick=start}else start()};
-$('continue').onclick=()=>{const s=loadJSON('shinmon-auto',null)??loadJSON('shinmon-slot-1',null);if(s)restore(s.state??s)};
+$('continue').onclick=()=>saveMenu(true);
 $('titleOptions').onclick=options;$('menu').onclick=()=>{if(!transitioning&&!StageCue.active)menu()};$('file').onclick=()=>{if(!transitioning&&!StageCue.active&&D.lines[lineId()]?.who!==7)fileView()};$('finish').onclick=finish;$('advance').onclick=advance;$('detail').onclick=detailed;$('accuse').onclick=accuse;
 $('previous').onclick=()=>{if(!StageCue.active&&state.mode==='review'&&state.si>0){state.si--;render()}};$('nextStatement').onclick=()=>{if(!StageCue.active&&state.mode==='review'&&state.si<phase().statements.length-1){state.si++;render()}};
 $('game').addEventListener('click',e=>{if(transitioning||StageCue.active||$('modal').open||e.target.closest('button,a,input,dialog,header,#titleScreen,#ending'))return;if(state.mode==='sequence'||state.mode==='initial')advance()});
@@ -158,8 +165,15 @@ function render(speak=true){
    if(generation!==transitionGeneration)return;
    door.pause();door.currentTime=0;applyVolumes();door.play().catch(()=>{});
    visualPlace=place;renderNow(false);
-   setTimeout(()=>{if(generation!==transitionGeneration)return;layer.classList.remove('black');
-    setTimeout(()=>{if(generation!==transitionGeneration)return;layer.classList.remove('active');transitioning=false;$('menu').disabled=false;if(speak)playVoice(lineId());},420);
+   setTimeout(()=>{
+    if(generation!==transitionGeneration)return;
+    layer.classList.remove('black');
+    if(speak&&place==='corridor')playVoice(lineId());
+    setTimeout(()=>{
+     if(generation!==transitionGeneration)return;
+     layer.classList.remove('active');transitioning=false;$('menu').disabled=false;
+     if(speak&&place!=='corridor')playVoice(lineId());
+    },420);
    },800);
   },420);
   return;
