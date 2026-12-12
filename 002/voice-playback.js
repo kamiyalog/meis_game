@@ -12,6 +12,8 @@ const VOICE_GAIN_DB = Object.freeze({
  DAIGO: -4.6,
  SHIDO: 5.2,
 });
+// Restore the small level change measured after converting the published voices.
+const MP3_VOICE_COMPENSATION_DB = 0.5;
 const NATIVE_HEADROOM_DB = Math.max(0, ...Object.values(VOICE_GAIN_DB));
 const voiceMixes = new WeakMap();
 let voiceContext;
@@ -21,7 +23,7 @@ function applyVoiceMix(audio, mix) {
  const adjustment = VOICE_GAIN_DB[role];
  const correctionDb = adjustment === undefined ? 0 :
   adjustment - (mix.gain ? 0 : NATIVE_HEADROOM_DB);
- const level = mix.volume * 10 ** (correctionDb / 20);
+ const level = mix.volume * 10 ** ((correctionDb + (mix.formatGainDb ?? 0)) / 20);
  if (mix.gain) {
   audio.volume = 1;
   mix.gain.gain.value = level;
@@ -72,9 +74,14 @@ window.playRecordedVoice = async (audio, id, isCurrent) => {
  const folder = id.split('-')[0];
  const base = `voices/${folder}/${id}`;
  const override = window.VOICE_MANIFEST?.[id];
- const paths = new Set([override, base + '.wav', base + '.mp3'].filter(Boolean));
+ const paths = new Set([override, base + '.mp3', base + '.wav'].filter(Boolean));
  for (const path of paths) {
   if (!isCurrent()) return;
+  const mix = voiceMixes.get(audio);
+  if (mix) {
+   mix.formatGainDb = /\.mp3(?:[?#]|$)/i.test(path) ? MP3_VOICE_COMPENSATION_DB : 0;
+   applyVoiceMix(audio, mix);
+  }
   audio.src = path;
   try {
    await audio.play();
