@@ -348,3 +348,12 @@ dialog a {color:var(--gold)}
 
 .combat .board.top-view {clip-path:none}
 .combat .board.top-view .grid-row {margin-inline:0}
+
+.merchant-speech {display:grid;grid-template-columns:minmax(70px,24%) 1fr;align-items:center;gap:clamp(.65rem,3vw,1.2rem);margin-bottom:.8rem}
+.merchant-portrait {width:100%;height:clamp(80px,20svh,135px);object-fit:cover;object-position:center 18%;border:1px solid var(--line)}
+.merchant-speech strong {color:var(--gold)}
+.merchant-speech p {margin-top:.35rem;overflow-wrap:anywhere;line-break:strict}
+.duel-model.sheryl-attack img {
+  position:absolute;bottom:0;left:50%;width:auto;height:100%;max-width:none;
+  transform:translateX(-50%);
+}

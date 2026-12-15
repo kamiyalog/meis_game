@@ -1551,6 +1551,15 @@ window.BATTLE_VOICES = {
     "defeat": "THG-B006.mp3",
     "skill": "THG-B007.mp3"
   },
+  "sheryl": {
+    "attack": ["SHR-B001.mp3","SHR-B002.mp3"],
+    "hit": "SHR-B003.mp3",
+    "heavyHit": "SHR-B004.mp3",
+    "retreat": "SHR-B005.mp3",
+    "defeat": "SHR-B006.mp3",
+    "select": ["SHR-B007.mp3","SHR-B008.mp3"],
+    "skill": "SHR-B009.mp3"
+  },
   "emina": {
     "attack": [
       "EMI-B001.mp3",

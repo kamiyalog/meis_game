@@ -84,7 +84,21 @@
     [1420,["ガレン","リコリス","イリス"]]
   ];
   const textSpeeds={"遅い":40,"標準":21,"速い":8,"ノーウェイト":0};
-  const freshPlay=()=>({loop:1,gold:0,tutorial:false,progress:{},equipment:{},choices:[],inventory:[],issued:[]});
+  const sherylRecruitSpend=7500;
+  const sherylName="シェリル・フォルネ";
+  const sherylPortrait="assets/standing/allies/sheryl/sheryl-standing.webp";
+  const shopLines=[
+    ["sheryl/SHR-S001.mp3", "いらっしゃいませ。旅商人のシェリルと申します。武器に防具、旅のお供まで、いろいろ取り揃えておりますよ"],
+    ["sheryl/SHR-S002.mp3", "こんなところで商売になるのかって？　ふふ……お困りの方がいらっしゃるところが、私のお店ですから"],
+    ["sheryl/SHR-S003.mp3", "お代さえいただければ、どなたでも大歓迎。どうぞ、ごゆっくりご覧になってくださいね"],
+    ["sheryl/SHR-S004.mp3", "あら、いらっしゃい。今日は何をお探しで？"],
+    ["sheryl/SHR-S005.mp3", "ご購入どうも～"],
+    ["sheryl/SHR-S006.mp3", "はい、確かに"],
+    ["sheryl/SHR-S007.mp3", "ご贔屓に。またお会いしましょうね"],
+    ["sheryl/SHR-S008.mp3", "これだけご贔屓にしていただいたんですもの。今度は私がお役に立ちましょう。……ふふ、剣も少しは使えるんですよ？"]
+  ];
+  const freshPlay=()=>({loop:1,gold:0,tutorial:false,progress:{},equipment:{},choices:[],inventory:[],issued:[],
+    shopSpent:0,shopGreeted:false,sherylJoined:false});
   const ids=Object.keys(scenario).map(Number).sort((a,b)=>a-b);
   const intervalIds=(from,to)=>ids.filter(id=>id>=from&&id<=to);
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -152,6 +166,7 @@
   }
 
   function modal(title,body,actions){
+    delete dialog.dataset.shop;
     dialog.innerHTML=`<h2 id="dialog-title">${esc(title)}</h2>${body}<div class="modal-actions">${actions}</div>`;
     if(!dialog.open)dialog.showModal();
   }
@@ -361,10 +376,12 @@
     return `<div class="meta"><span>HP ${u.hp}/${u.maxHP}</span><span>ATK ${B.stat(u,"atk")}</span><span>DEF ${B.stat(u,"def")}</span></div>${effects}`;
   }
 
+  const canEditParty=()=>play.stage>=2||play.sherylJoined;
+
   function prepare(){
     if(!board){
       const map=stageMap();
-      const units=play.stage>=2?B.campaignUnits(map,play.progress):B.makeUnits();
+      const units=play.stage>=2?B.campaignUnits(map,play.progress,play.sherylJoined):B.makeUnits(play.sherylJoined);
       for(const unit of units.filter(u=>u.side==="ally")){
         unit.originalJob=unit.job;
         if(!play.issued.includes(unit.id)){
@@ -404,7 +421,7 @@
         if(play.buff==="def")unit.def+=1;
         unit.hp=unit.maxHP;
       }
-      if(play.stage>=2){
+      if(canEditParty()){
         const reserve=play.reserve??[];
         const overflow=units.filter(u=>u.side==="ally"&&!u.reinforcement&&!u.commander).reverse();
         if(play.stage===2)overflow.sort((a,b)=>Number(b.id==="toma")-Number(a.id==="toma"));
@@ -415,7 +432,7 @@
     }
     const allies=board.units.filter(u=>u.side==="ally"), unit=allies.find(u=>u.id===prepSelection)??allies[0];
     const rows=allies.map(u=>{
-      const fixed=!(play.stage>=2)||u.commander||u.reinforcement;
+      const fixed=!canEditParty()||u.commander||u.reinforcement;
       return `<tr><td>${btn(u.name.split("・")[0],"inspect",u.id,u===unit?"marked":"")}</td><td>${B.jobs[u.job]}</td>
         <td>${fixed?"固定":btn(u.reserve?"控え":"出撃","toggle-party",u.id,"",u.reserve&&deployingParty().length>=board.map.limit)}</td></tr>`;
     }).join("");
@@ -698,7 +715,7 @@
 
   function duelFighter(unit,state){
     const {pose="idle", hp=unit.hp, motion="", damage=null}=state??{};
-    const widePose=pose==="attack"?{iris:" iris-attack","veronica-blueciel":" veronica-attack"}[unit.slug]??"":"";
+    const widePose=pose==="attack"?{iris:" iris-attack","veronica-blueciel":" veronica-attack",sheryl:" sheryl-attack"}[unit.slug]??"":"";
     return `<div class="duel-fighter ${unit.side}">
       <div class="duel-model ${motion}${widePose}">${image(asset("sprites",unit,pose))}</div>
       ${damage===null?"":`<span class="duel-damage" aria-hidden="true">−${damage}</span>`}
@@ -814,7 +831,12 @@
   }
 
   dialog.addEventListener("cancel",event=>{
-    if(pendingPromotion)event.preventDefault();
+    if(pendingPromotion){event.preventDefault();return;}
+    if(!dialog.dataset.shop)return;
+    event.preventDefault();
+    if(dialog.dataset.shop==="list")shopFarewell();
+    if(dialog.dataset.shop==="confirm")shop(dialog.dataset.shopMode);
+    if(dialog.dataset.shop==="farewell")closeShop();
   });
 
   function perform(unit,cell,skill,onComplete){
@@ -975,14 +997,61 @@
     for(const unit of deployingParty())unit.cell=positions.get(unit.id)??null;
   }
 
-  function shop(mode="buy"){
+  function shopModal(state,body,actions){
+    modal("旅商人の店",body,actions);
+    dialog.dataset.shop=state;
+  }
+
+  function merchantSpeech(state,index,actions,extra=""){
+    const [voice,text]=shopLines[index];
+    shopModal(state,`<div class="merchant-speech">
+      ${image(sherylPortrait,"merchant-portrait",sherylName)}
+      <div><strong>${sherylName}</strong><p>${esc(text)}</p>${extra}</div></div>`,actions);
+    audio.playVoice(voice);
+  }
+
+  function shopIntro(index){
+    merchantSpeech("intro",index,btn(index===2?"商品を見る":"次へ","shop-intro",index+1,"primary"));
+  }
+
+  function openShop(){
+    if(!(play.stage>=2))return;
+    if(!play.shopGreeted){shopIntro(0);return;}
+    shop("buy",3);
+  }
+
+  function shopFarewell(){
+    merchantSpeech("farewell",6,btn("閉じる","shop-close","","primary"));
+  }
+
+  function closeShop(){
+    audio.stopVoice();
+    delete dialog.dataset.shop;
+    dialog.close();
+  }
+
+  function inShopStock(item){
+    return Boolean(item?.price&&(item.tier==="通常店売り"||play.stage>=5));
+  }
+
+  function shop(mode="buy",line){
     const buying=mode==="buy";
-    const toggle=btn("購入","shop","buy",buying?"primary":"")+btn("売却","shop","sell",buying?"":"primary");
-    const list=buying?Object.entries(campaign.items).filter(([,item])=>item.price&&
-      (item.tier==="通常店売り"||play.stage>=5)).map(([key,item])=>
+    const toggle=btn("購入","shop-tab","buy",buying?"primary":"")+btn("売却","shop-tab","sell",buying?"":"primary");
+    const list=buying?Object.entries(campaign.items).filter(([,item])=>inShopStock(item)).map(([key,item])=>
         btn(item.name+"　"+item.price+" G","purchase",key,"",play.gold<item.price)).join("")
       :play.inventory.map((item,index)=>item.holder?"":btn(campaign.items[item.key].name+(item.rank?" ＋"+item.rank:"")+"　"+sellPrice(item)+" G","sell",index)).join("");
-    modal("店",`<p>所持金 ${play.gold} G</p><div class="cmd">${toggle}</div><div class="store-list">${list||"<p>売却できる装備がありません。</p>"}</div>`,btn("閉じる","dismiss"));
+    shopModal("list",`<div class="merchant-speech">
+      ${image(sherylPortrait,"merchant-portrait",sherylName)}
+      <div><strong>${sherylName}</strong>${line===undefined?"":`<p>${esc(shopLines[line][1])}</p>`}
+      <p>所持金 ${play.gold} G</p></div></div><div class="cmd">${toggle}</div>
+      <div class="store-list">${list||"<p>売却できる装備がありません。</p>"}</div>`,btn("店を出る","shop-leave"));
+    if(line!==undefined)audio.playVoice(shopLines[line][0]);
+  }
+
+  function shopConfirm(mode,key,name,price){
+    shopModal("confirm",`<p>${esc(name)}を ${price} G で${mode==="buy"?"購入":"売却"}しますか？</p>`,
+      btn("いいえ","shop-tab",mode)+btn("はい","trade",key,"primary"));
+    dialog.dataset.shopMode=mode;
   }
 
   function equipment(id){
@@ -1075,7 +1144,8 @@
   }
 
   function returnInTime(sequence=intervalIds(59,72)){
-    play={...freshPlay(),loop:play.loop+1,gold:play.gold,
+    play={...freshPlay(),loop:play.loop+1,gold:play.gold,shopSpent:play.shopSpent,
+      shopGreeted:play.shopGreeted,sherylJoined:play.sherylJoined,
       inventory:play.inventory.map(({key,rank})=>({key,rank}))};
     board=null;
     prepSelection=null;
@@ -1175,23 +1245,54 @@
     },
     inspect:value=>{prepSelection=value;prepare();},
     "event-next":()=>{const next=afterEvent;afterEvent=null;next?.();},
-    shop:value=>shop(value||"buy"),
-    purchase:key=>{
-      const item=campaign.items[key];
-      if(!item?.price||play.gold<item.price||item.tier!=="通常店売り"&&play.stage<5)return;
-      play.gold-=item.price;
-      play.inventory.push({key,rank:0});
-      refreshPreparation();
+    shop:openShop,
+    "shop-intro":value=>{
+      const index=Number(value);
+      if(index<3){shopIntro(index);return;}
+      play.shopGreeted=true;
       shop();
     },
-    sell:value=>{
-      const index=Number(value),item=play.inventory[index];
-      if(!item||item.holder)return;
-      play.gold+=sellPrice(item);
-      play.inventory.splice(index,1);
-      refreshPreparation();
-      shop("sell");
+    "shop-tab":value=>shop(value),
+    "shop-leave":shopFarewell,
+    "shop-close":closeShop,
+    purchase:key=>{
+      const item=campaign.items[key];
+      if(!inShopStock(item)||play.gold<item.price)return;
+      shopConfirm("buy",key,item.name,item.price);
     },
+    sell:value=>{
+      const item=play.inventory[Number(value)];
+      if(!item||item.holder)return;
+      shopConfirm("sell",value,campaign.items[item.key].name,sellPrice(item));
+    },
+    trade:key=>{
+      if(dialog.dataset.shop!=="confirm")return;
+      const mode=dialog.dataset.shopMode;
+      if(mode==="sell"){
+        const index=Number(key),item=play.inventory[index];
+        if(!item||item.holder)return;
+        play.gold+=sellPrice(item);
+        play.inventory.splice(index,1);
+        refreshPreparation();
+        shop("sell",5);
+        return;
+      }
+      const item=campaign.items[key];
+      if(!inShopStock(item)||play.gold<item.price)return;
+      play.gold-=item.price;
+      play.inventory.push({key,rank:0});
+      play.shopSpent=Math.min(Number.MAX_SAFE_INTEGER,play.shopSpent+item.price);
+      if(!play.sherylJoined&&play.shopSpent>=sherylRecruitSpend){
+        play.sherylJoined=true;
+        refreshPreparation();
+        merchantSpeech("recruit",4,btn("次へ","shop-recruit","","primary"));
+      }else{
+        refreshPreparation();
+        shop("buy",4);
+      }
+    },
+    "shop-recruit":()=>merchantSpeech("recruit",7,btn("商品を見る","shop-tab","buy","primary"),
+      "<p>シェリルが仲間になった。出撃編成から選択できます。</p>"),
     equipment,
     "equip-item":value=>{
       const [id,index]=value.split(":"),item=play.inventory[Number(index)];
@@ -1253,7 +1354,7 @@
     },
     "toggle-party":id=>{
       const unit=board.units.find(u=>u.id===id&&u.side==="ally");
-      if(!(play.stage>=2)||!unit||unit.commander||unit.reinforcement||unit.reserve&&deployingParty().length>=board.map.limit)return;
+      if(!canEditParty()||!unit||unit.commander||unit.reinforcement||unit.reserve&&deployingParty().length>=board.map.limit)return;
       unit.reserve=!unit.reserve;
       if(unit.reserve)unit.cell=null;
       play.reserve=board.units.filter(u=>u.reserve).map(u=>u.id);

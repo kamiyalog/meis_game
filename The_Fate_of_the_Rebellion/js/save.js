@@ -20,6 +20,9 @@
         && data.play.progress && typeof data.play.progress==="object"
         && Object.values(data.play.progress).every(unit=>unit && Number.isInteger(unit.level)
           && unit.level>=1 && unit.level<=30 && Number.isInteger(unit.xp) && unit.xp>=0 && unit.xp<100)))
+      && (data.play.shopSpent===undefined || Number.isSafeInteger(data.play.shopSpent) && data.play.shopSpent>=0)
+      && (data.play.shopGreeted===undefined || typeof data.play.shopGreeted==="boolean")
+      && (data.play.sherylJoined===undefined || typeof data.play.sherylJoined==="boolean")
       && (data.play.reserve===undefined || (Array.isArray(data.play.reserve)
         && data.play.reserve.every(id=>typeof id==="string")
         ))
