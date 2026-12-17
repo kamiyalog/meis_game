@@ -66,3 +66,27 @@
 .clue-frame{position:absolute}.clue-controls{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:auto}.clue-controls .btn{background:#080d1bee}
 
 .settings-row input[type="range"]{min-width:0;flex:1}.settings-row output{min-width:42px;text-align:right;font:12px sans-serif;color:var(--gold)}
+
+
+/* Scene cards: a quiet blackout, gold rules, and a single centered heading. */
+#scene-bg{transition:none}
+#scene-curtain{position:absolute;inset:0;z-index:18;background:#05070d;pointer-events:none;opacity:0}
+#main.chapter-screen{padding:0;overflow:hidden}
+.chapter-card{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:linear-gradient(115deg,#05070df5,#0b1019ed 52%,#05070df7)}
+.chapter-halo{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 48%,#b69c5120,transparent 56%)}
+.chapter-content{width:min(82%,960px);text-align:center;animation:chapter-arrive .85s cubic-bezier(.2,.7,.3,1) both}
+.chapter-brand{font:10px/1.5 Georgia,serif;letter-spacing:.55em;color:#b3a17a;margin-bottom:25px}
+.chapter-rule{height:1px;width:100%;background:linear-gradient(90deg,transparent,#89754a 25%,#e9d5a5 50%,#89754a 75%,transparent);transform-origin:center;animation:chapter-line 1.05s cubic-bezier(.2,.7,.3,1) both}
+.chapter-index{margin:25px 0 18px;color:#c5b58f;font:11px/1.8 sans-serif;letter-spacing:.25em}
+.chapter-index span{margin:0 17px;opacity:.35}
+.chapter-content h1{margin:0 auto 28px;max-width:100%;font-size:clamp(24px,3.1vw,45px);font-weight:400;line-height:1.65;letter-spacing:.13em;color:#f1e9d7;white-space:pre-wrap;overflow-wrap:anywhere}
+.chapter-prompt{margin:25px 0 0;color:#9b9588;font:11px/1.8 sans-serif;letter-spacing:.17em}
+.chapter-prompt span{display:block;margin-top:12px;font-size:8px;color:#c5b58f;animation:pulse 2.4s infinite}
+#dialogue.chapter-mode{height:0;min-height:0;padding:0;border:0;background:none;box-shadow:none}
+#dialogue.chapter-mode #nameplate,#dialogue.chapter-mode #message,#dialogue.chapter-mode #next{display:none}
+#dialogue.chapter-mode #playback{top:auto;bottom:0}
+#app[data-playback="skip"] .chapter-content,#app[data-playback="skip"] .chapter-rule{animation:none}
+@keyframes chapter-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes chapter-line{from{transform:scaleX(.2);opacity:0}to{transform:scaleX(1);opacity:1}}
+@media(max-width:600px){.chapter-content{width:86%}.chapter-brand{margin-bottom:18px}.chapter-index{margin:20px 0 14px}.chapter-content h1{font-size:clamp(22px,5.7vw,32px);letter-spacing:.07em;margin-bottom:22px}.chapter-prompt{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.chapter-content,.chapter-rule,.chapter-prompt span{animation:none}}
