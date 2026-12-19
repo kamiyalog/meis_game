@@ -233,7 +233,16 @@ function refreshSavedDialogue(){
  }
  if(S.log)S.log=S.log.filter(line=>line.kind!=='削除');
 }
-function loadState(state){stopPlayback();if(!validState(state)){toast('このセーブは読み込めません。');return;}stopVoice();S=E.copy(state);S.case=S.case||1;activateCase(S.case);refreshSavedDialogue();S.allRunEvidence=S.allRunEvidence||[];S.dayEvidence=S.dayEvidence||[];S.lastRendered=null;closeModal();render();}
+function loadState(state){stopPlayback();if(!validState(state)){toast('このセーブは読み込めません。');return;}stopVoice();S=E.copy(state);S.case=S.case||1;activateCase(S.case);refreshSavedDialogue();S.allRunEvidence=S.allRunEvidence||[];S.dayEvidence=S.dayEvidence||[];S.lastRendered=null;
+ const savedImages=[...(S.clueImages||[])],savedClueIndex=S.clueIndex;
+ closeModal();render();
+ if(S.screen==='dialogue'&&Number.isInteger(savedClueIndex)&&savedClueIndex>=0&&savedClueIndex<(S.clueImages||[]).length&&JSON.stringify(savedImages)===JSON.stringify(S.clueImages)){
+  S.clueIndex=savedClueIndex;
+  const img=main.querySelector('.clue-photo');
+  if(img)img.src=evImage(S.clueImages[savedClueIndex]);
+  remember();
+ }
+}
 function validState(s){return s&&s.version===1&&['title','cases','select','explore','dialogue','reason','confirm','result','final-choice'].includes(s.screen)&&Array.isArray(s.answers)&&s.answers.length===(CASES[s.case||1]?.questions.length||0)&&Array.isArray(s.queue)&&CASES[s.case||1]&&(!s.route||CASES[s.case||1].routes[s.route]);}
 function recordsModal(){openModal('事件記録',Object.entries(CASES).filter(([n])=>Number(n)<=series.unlocked).map(([n,d])=>{const rec=series.cases[n]||E.newRecords();return `<div class="record-card"><div class="eyebrow">${caseLabel(n)}</div><h2>${esc(d.name)}</h2><p>最高評価：${esc(rec.best||'未クリア')}</p><p>証拠：${rec.evidence.length} ／ ${Object.keys(d.evidence).length}</p><p>調査済：${esc(rec.characters.join('・')||'なし')}</p>${Number(n)===3&&rec.history.length?`<p>最後の判断：${esc(rec.history.at(-1).choice===0?'伝える':rec.history.at(-1).choice===1?'伝えない':'未記録')}</p>`:''}</div>`;}).join(''));}
 function confirmTitle(){if(S.screen==='title')return;openModal('タイトルへ戻る',`<p>現在の進行は自動保存されます。</p><div class="row">${btn('タイトルへ戻る','title','primary')}${btn('続ける','close')}</div>`);}
