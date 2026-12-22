@@ -323,14 +323,40 @@ function recordsModal(){openModal('事件記録',Object.entries(CASES).filter(([
 function confirmTitle(){if(S.screen==='title')return;openModal('タイトルへ戻る',`<p>現在の進行は自動保存されます。</p><div class="row">${btn('タイトルへ戻る','title','primary')}${btn('続ける','close')}</div>`);}
 function confirmExport(){openModal('記録を書き出す',`<p>セーブデータをファイルで書き出しますか？</p><div class="row">${btn('書き出す','export-confirm','primary')}${btn('キャンセル','menu')}</div>`);}
 function exportSave(){closeModal();remember();const data={format:'bar-eclune-save',version:1,series,records,state:S,settings,slots:[1,2,3].map(n=>read('slot'+n,null))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='bar-eclune-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+// Commit the complete import before switching the running game to it.
+function commitImport(d){
+ const n=d.state.case||1,undo=[];
+ try{
+  const changes=[['slot1',d.slots[0]],['slot2',d.slots[1]],['slot3',d.slots[2]],
+   ['series',d.series],...(n===1?[['records',d.records]]:[]),['settings',d.settings],['auto',d.state]]
+   .map(([key,val])=>[PREFIX+key,JSON.stringify(val),localStorage.getItem(PREFIX+key)]);
+  for(const [key,value,old] of changes){
+   if(old===value)continue;
+   localStorage.setItem(key,value);
+   undo.push([key,old]);
+  }
+  storageOK=true;
+  return true;
+ }catch(_){
+  let restored=true;
+  for(const [key,old] of undo.reverse()){
+   try{if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);}
+   catch(_){restored=false;}
+  }
+  storageOK=false;
+  closeModal();
+  toast(restored?'記録の保存に失敗したため、読み込みを中止しました。空き容量と保存設定を確認してください。':'記録の復元に失敗しました。保存スロットを確認し、元の記録ファイルを保管してください。');
+  return false;
+ }
+}
 function importSave(){
  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
  input.onchange=async()=>{
   const file=input.files?.[0];input.remove();if(!file)return;
   let d;try{d=prepareImportedSave(JSON.parse(await file.text()));}catch(_){toast('記録ファイルを読み込めませんでした。');return;}
+  if(!commitImport(d))return;
   series=d.series;activeCase=d.state.case||1;D=CASES[activeCase];records=d.records;settings=d.settings;
-  for(let n=1;n<=3;n++)write('slot'+n,d.slots[n-1]);
-  persistRecords();write('settings',settings);write('auto',d.state);loadState(d.state);
+  loadState(d.state);
   toast(storageOK?'記録を読み込みました。':'記録を読み込みましたが、保存できませんでした。記録ファイルを保管してください。');
  };
  input.hidden=true;input.oncancel=()=>input.remove();document.body.appendChild(input);
