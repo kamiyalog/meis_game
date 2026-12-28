@@ -6,22 +6,117 @@
   <meta name="theme-color" content="#111a22">
   <title>叛旗の行方は</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="js/scenario.js"></script>
-  <script defer src="js/route-story.js"></script>
-  <script defer src="js/campaign-data.js"></script>
-  <script defer src="js/battle.js"></script>
-  <script defer src="js/save.js"></script>
-  <script defer src="js/voice-lines.js"></script>
-  <script defer src="js/audio.js"></script>
-  <script defer src="js/game.js"></script>
+  <style>
+    #game[hidden], #preview-gate[hidden] { display: none !important; }
+    #preview-gate {
+      position: fixed; inset: 0; overflow: auto; display: grid; place-items: center;
+      padding: 1.25rem; box-sizing: border-box;
+      background: radial-gradient(ellipse at top, #24333d, #0c141b 72%); color: #f2ece0;
+    }
+    #preview-gate .gate-panel {
+      width: min(100%, 26rem); box-sizing: border-box; padding: clamp(1.5rem, 6vw, 2.75rem);
+      border: 1px solid #81704f; background: #111a22; text-align: left;
+    }
+    #preview-gate h1 { margin: 0 0 1.5rem; font-size: clamp(1.65rem, 7vw, 2.35rem); }
+    #preview-gate label, #preview-gate input, #preview-gate button { display: block; }
+    #preview-gate input, #preview-gate button {
+      min-height: 2.75rem; width: 100%; margin-top: .5rem; padding: .5rem .75rem;
+      box-sizing: border-box; font: inherit; color: inherit; border: 1px solid #81704f;
+    }
+    #preview-gate input { background: #0c141b; }
+    #preview-gate button { background: #514024; }
+    #preview-gate :focus-visible { outline: 2px solid #e3c98b; outline-offset: 2px; }
+    #preview-gate-status { min-height: 1.5em; margin: .5rem 0 0; color: #f3ca9a; }
+  </style>
 </head>
 <body>
-  <main id="game" aria-label="叛旗の行方は">
+  <section id="preview-gate" aria-labelledby="preview-gate-title">
+    <div class="gate-panel">
+      <h1 id="preview-gate-title">叛旗の行方は</h1>
+      <form id="preview-gate-form">
+        <label for="preview-pass">パスコード</label>
+        <input id="preview-pass" type="password" inputmode="numeric" maxlength="4"
+          autocomplete="off" aria-describedby="preview-gate-status" required>
+        <button type="submit">ゲームを開く</button>
+      </form>
+      <p id="preview-gate-status" role="status"></p>
+      <noscript><p>ゲームを開くにはJavaScriptを有効にしてください。</p></noscript>
+    </div>
+  </section>
+  <main id="game" hidden aria-label="叛旗の行方は">
     <div id="backdrop"></div>
     <section id="screen"></section>
     <section id="duel" class="duel" aria-label="戦闘演出" hidden></section>
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
     <input type="file" id="load-file" accept=".json,application/json" hidden>
   </main>
+  <div id="game-scripts" hidden>
+    <span data-game-src="js/scenario.js"></span>
+    <span data-game-src="js/route-story.js"></span>
+    <span data-game-src="js/campaign-data.js"></span>
+    <span data-game-src="js/battle.js"></span>
+    <span data-game-src="js/save.js"></span>
+    <span data-game-src="js/voice-lines.js"></span>
+    <span data-game-src="js/audio.js"></span>
+    <span data-game-src="js/game.js"></span>
+  </div>
+  <script>
+    (() => {
+      const gate = document.getElementById("preview-gate");
+      const form = document.getElementById("preview-gate-form");
+      const password = document.getElementById("preview-pass");
+      const status = document.getElementById("preview-gate-status");
+      const game = document.getElementById("game");
+      const sessionKey = "rebellion.preview.pass.v1";
+      const files = Array.from(document.querySelectorAll("#game-scripts [data-game-src]"),
+        element => element.dataset.gameSrc);
+      let starting = false;
+
+      function sessionUnlocked() {
+        try { return sessionStorage.getItem(sessionKey) === "yes"; }
+        catch { return false; }
+      }
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function startGame() {
+        if (starting) return;
+        starting = true;
+        form.hidden = true;
+        status.textContent = "読み込み中…";
+        try {
+          for (const src of files) await loadScript(src);
+          gate.hidden = true;
+          game.hidden = false;
+        } catch {
+          status.textContent = "ゲームを読み込めませんでした。ページを再読み込みしてください。";
+        }
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (password.value.normalize("NFKC").trim() !== "8792") {
+          password.setAttribute("aria-invalid", "true");
+          status.textContent = "パスコードが違います。";
+          password.select();
+          return;
+        }
+        password.removeAttribute("aria-invalid");
+        password.value = "";
+        try { sessionStorage.setItem(sessionKey, "yes"); } catch {}
+        startGame();
+      });
+
+      if (location.protocol === "file:" || sessionUnlocked()) startGame();
+    })();
+  </script>
 </body>
 </html>
