@@ -62,6 +62,9 @@
   </div>
   <script>
     (() => {
+      // 公開版のパスコード設定。true で有効、false で解除。
+      const PASSCODE_ENABLED = true;
+
       const gate = document.getElementById("preview-gate");
       const form = document.getElementById("preview-gate-form");
       const password = document.getElementById("preview-pass");
@@ -115,7 +118,7 @@
         startGame();
       });
 
-      if (location.protocol === "file:" || sessionUnlocked()) startGame();
+      if (!PASSCODE_ENABLED || location.protocol === "file:" || sessionUnlocked()) startGame();
     })();
   </script>
 </body>
