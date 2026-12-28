@@ -3,3 +3,23 @@
 @media(max-width:820px){.hero{min-height:610px;max-height:720px;height:calc(100svh - 68px)}.hero-art{inset:0 0 0 42%}.hero-character{right:-7%;bottom:-10%;height:101%;opacity:.8}.hero-content{max-width:80%;margin-left:5%;}.hero h1{font-size:clamp(54px,9.8vw,90px)}.story-layout{grid-template-columns:1fr;gap:35px}.story-visual img:first-child{height:230px}.roster-grid{grid-template-columns:1fr}.character{grid-template-columns:145px 1fr;min-height:175px}.info-layout{grid-template-columns:1fr;gap:28px}.section{padding:70px 0}}
 @media(max-width:520px){html{scroll-padding-top:60px}.header{height:59px;padding:0 15px}.wordmark{font-size:16px;white-space:nowrap}.header nav{gap:12px;letter-spacing:.065em;font-size:11px}.hero{height:665px;min-height:0;max-height:none;align-items:flex-end;background-position:65% 50%}.hero-art{inset:0 0 0 0}.hero-character{height:77%;right:-4%;bottom:16%;opacity:.88}.hero::after{background:linear-gradient(0deg,#0e1119 11%,#101219b0 39%,transparent 78%)}.hero-content{margin-left:5.5%;max-width:94%;padding:0 0 54px}.hero-content .eyebrow{font-size:11px;margin-bottom:8px;letter-spacing:.15em}.hero h1{font-size:clamp(49px,13vw,65px);letter-spacing:-.06em}.hero-tagline{font-size:23px;margin:12px 0 18px}.release{margin-bottom:18px;gap:10px}.release time{font-size:35px}.hero-link{padding:9px 20px;font-size:14px}.hero-caption{display:none}.section-inner{width:90%}.section{padding:56px 0}.section-heading{align-items:flex-start;gap:8px}.cast-note>span{font-size:10px;letter-spacing:.08em}.cast-note p{font-size:13px}.cast-note small{font-size:12px}.section h2{font-size:33px}.filter{gap:6px;padding:12px 0}.filter button{padding:8px 11px;font-size:13px}.roster-group h3{font-size:22px}.character{grid-template-columns:108px 1fr;min-height:180px}.character-text{padding:13px 12px}.character h4{font-size:17px}.character p{font-size:14px}.story-visual img:first-child{height:200px}.story-visual img:last-child{height:120px}.info-date{font-size:36px}.story-layout{gap:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* v0.2: a logo-driven, character-free key visual and a quiet story section. */
+.hero{justify-content:center;min-height:660px;max-height:880px;background:linear-gradient(180deg,#0c1016a6 0%,#12151b50 38%,#0b0e15b8 82%,#121418 100%),url("assets/fortress.webp") center 52%/cover no-repeat;text-align:center}
+.hero::after{background:radial-gradient(ellipse at 50% 42%,transparent 10%,#10121907 55%,#080b11a0 100%)}
+.hero-content{margin:0;width:min(1050px,93%);max-width:none;padding:35px 0 52px;display:flex;flex-direction:column;align-items:center}
+.hero-content .eyebrow{color:#dfca9b;letter-spacing:.25em;margin:0 0 4px;font-size:clamp(11px,1.1vw,16px);text-shadow:0 1px 8px #000}
+.hero h1{margin:0;width:min(900px,100%);line-height:1;white-space:normal;filter:drop-shadow(0 6px 16px #080a10bb)}
+.title-logo{width:100%;max-height:315px;object-fit:contain}
+.hero-tagline{font-size:clamp(18px,2.2vw,30px);margin:25px 0 40px;letter-spacing:.08em;text-shadow:0 2px 8px #000}
+.release{justify-content:center;margin-bottom:28px;gap:14px}
+.hero-link{background:#14171bbc}
+.story{position:relative;text-align:center;isolation:isolate;background:#15171b;overflow:hidden}
+.story::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#15171bf5 1%,#15171bbd 38%,#15171bf7 100%),url("assets/road.webp") center 57%/cover no-repeat;opacity:.77}
+.story-layout{display:block;width:min(930px,90%)}
+.story-copy p:not(.eyebrow){text-shadow:0 2px 8px #101114;line-height:2.25}
+.story-copy h2{margin-bottom:30px}
+@media(max-width:820px){.hero{min-height:620px;height:calc(100svh - 68px);max-height:790px}.hero-content{width:93%}.hero h1{width:100%}.title-logo{max-height:280px}.hero-tagline{margin:23px 0 32px}}
+@media(max-width:520px){.hero{height:calc(100svh - 59px);min-height:560px;max-height:700px;background-position:62% 50%;align-items:center}.hero-content{width:93%;padding:20px 0 25px}.hero-content .eyebrow{font-size:10px;letter-spacing:.12em;margin:0 0 8px}.hero h1{width:100%}.title-logo{max-height:245px}.hero-tagline{font-size:19px;letter-spacing:.04em;line-height:1.65;max-width:92%;margin:23px 0 29px}.release{gap:8px;flex-wrap:wrap;margin-bottom:22px}.release-label{font-size:11px}.release time{font-size:36px}.release-status{font-size:12px}.story-copy p:not(.eyebrow){font-size:15px;line-height:2}.story-copy h2{font-size:30px}}
+
+.hero-tagline span{display:inline-block;white-space:nowrap}@media(max-width:520px){.hero-tagline span{display:block}}
